@@ -53,17 +53,17 @@ Restart ComfyUI. The node appears under **`model_patches/minimax_h3`** as **`Min
 
 ## Node Parameters
 
-Place **`MiniMax H3 Token Motion Cache`** in your `MODEL` chain right after `ApplyVDNH3Advanced` / `LoraLoaderModelOnly` / `H3MemoryOptimization` and before `BasicGuider` & `BasicScheduler`.
+Place **`MiniMax H3 Token Motion Cache`** in your `MODEL` chain right after `ApplyVDNH3Advanced` / `MiniMaxH3TurboLoRA` / `H3MemoryOptimization` and before `BasicGuider` & `BasicScheduler`.
 
-### Sample Workflow (Standalone — Zero Extra Custom Nodes)
+### Sample Workflow
 
 Download and drag-and-drop into ComfyUI:
-- **[`workflows/minimax_h3_turbo_token_motion_cache_hard_scene.json`](workflows/minimax_h3_turbo_token_motion_cache_hard_scene.json)** — Ready-to-run 1.0 MP (`1184×896`, 73 frames) 3-shot urban combat workflow using **only built-in ComfyUI core nodes** (`UNETLoader`, `LoraLoaderModelOnly`, `EmptyMiniMaxH3LatentAV`, `SamplerCustomAdvanced`, etc.) + `MiniMax H3 Token Motion Cache`. No VDN, Extender, or third-party helper nodes required.
+- **[`workflows/minimax_h3_turbo_token_motion_cache_hard_scene.json`](workflows/minimax_h3_turbo_token_motion_cache_hard_scene.json)** — Ready-to-run 1.0 MP (`1184×896`, 73 frames) 3-shot urban combat workflow using `MiniMaxH3TurboLoRA` (`ComfyUI-MiniMax-H3-Turbo`, required on pruned/curve-base H3 checkpoints so all 50 `adaln_proj` LoRA layers apply cleanly) + `MiniMax H3 Token Motion Cache`.
 
 | Parameter | Default | Description |
 | --- | :---: | --- |
 | `enabled` | `True` | Toggle caching on/off for quick A/B comparisons. |
-| `keep_ratio` | `0.60` | Base fraction of video tokens kept active on pruned steps (`0.60` for static scenes; `0.70` for fast moving-camera scenes). |
+| `keep_ratio` | `0.60` | Base fraction of video tokens kept active on pruned steps (`0.45–0.50` for static scenes; `0.60–0.70` for fast moving-camera scenes). |
 | `warmup_steps` | `2` | Initial 100% full-token steps. |
 | `cooldown_steps` | `2` | Final 100% full-token steps (`2` = clean fine background details; `1` = faster). |
 | `dilate_spatial` | `True` | Applies `MaxPool2d(3×3)` dilation to protect edges of moving subjects. |
@@ -73,8 +73,11 @@ Download and drag-and-drop into ComfyUI:
 | `shot_cut_factor` | `1.6` | Auto-splits multi-shot sequences when inter-frame delta exceeds this multiple of median delta (`0.0` = off). |
 | `adaptive_pan_threshold` | `0.95` | Inter-frame background motion threshold (35th percentile) above which `keep_ratio` smoothly ramps toward `pan_keep_ratio` (`0.0` = off). |
 | `pan_keep_ratio` | `0.80` | Boosted `keep_ratio` for heavy camera pan / early noisy steps. |
+| `static_motion_threshold` | `0.0` | Inter-frame `bg_motion` threshold below which `keep_ratio` smoothly lowers toward `static_keep_ratio` (`0.0` = off; typical tripod `bg_motion` is `~0.90–1.10`). |
+| `static_keep_ratio` | `0.45` | Lower `keep_ratio` used on calm/tripod steps when `bg_motion < static_motion_threshold`. |
+| `taylor_lambda` | `0.35` | Damped $\Delta\sigma$-normalized 1st-order Taylor extrapolation weight for static video tokens (`0.0` = zero-order hold, `0.30–0.50` recommended). |
 | `start_block` / `end_block_offset` | `1` / `2` | Number of leading/trailing DiT blocks kept at 100% tokens. |
-| `cache_device` | `gpu` | Store cached `prev_x0` & `prev_residual` on `gpu` (~200–400 MB) or `cpu`. |
+| `cache_device` | `gpu` | Store cached video-token tensors on `gpu` (~200–600 MB) or `cpu`. |
 
 ---
 

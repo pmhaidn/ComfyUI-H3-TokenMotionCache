@@ -49,6 +49,9 @@ class TokenMotionCache:
         shot_cut_factor: float = 1.6,
         adaptive_pan_threshold: float = 0.95,
         pan_keep_ratio: float = 0.80,
+        static_motion_threshold: float = 0.0,
+        static_keep_ratio: float = 0.45,
+        taylor_lambda: float = 0.35,
         cache_device: str = "gpu",
         verbose: bool = True,
     ):
@@ -64,6 +67,9 @@ class TokenMotionCache:
         self.shot_cut_factor = float(max(0.0, shot_cut_factor))
         self.adaptive_pan_threshold = float(max(0.0, adaptive_pan_threshold))
         self.pan_keep_ratio = float(min(max(pan_keep_ratio, self.keep_ratio), 1.0))
+        self.static_motion_threshold = float(max(0.0, static_motion_threshold))
+        self.static_keep_ratio = float(min(max(static_keep_ratio, 0.10), self.keep_ratio))
+        self.taylor_lambda = float(min(max(taylor_lambda, 0.0), 1.0))
         self.cache_device = str(cache_device)
         self.verbose = bool(verbose)
         self.reset()
@@ -71,6 +77,9 @@ class TokenMotionCache:
     def reset(self):
         self.prev_x0_vid: Dict[Any, torch.Tensor] = {}
         self.prev_res_vid: Dict[Any, torch.Tensor] = {}
+        self.prev2_res_vid: Dict[Any, torch.Tensor] = {}
+        self.prev_sigma: Dict[Any, float] = {}
+        self.prev2_sigma: Dict[Any, float] = {}
         self.branch_steps: Dict[Any, int] = {}
         self.consecutive_pruned: Dict[Any, int] = {}
         self.pruned_steps_count: int = 0
@@ -199,12 +208,20 @@ class TokenMotionCache:
 
         shots, bg_motion = self._detect_shots_and_bg_motion(x0_vid, T, H_p, W_p) if has_grid else ([(0, 1)], 0.0)
 
-        # Adaptive keep-ratio boost driven by true inter-frame background camera motion
+        # Adaptive 2-way keep-ratio driven by true inter-frame background camera motion
         effective_keep = self.keep_ratio
         if self.adaptive_pan_threshold > 0.0 and bg_motion > self.adaptive_pan_threshold:
             # Smooth ramp from keep_ratio -> pan_keep_ratio as bg_motion exceeds threshold
             excess = min(1.0, (bg_motion - self.adaptive_pan_threshold) / max(self.adaptive_pan_threshold * 0.5, 1e-4))
             effective_keep = self.keep_ratio + excess * (self.pan_keep_ratio - self.keep_ratio)
+        elif (
+            self.static_motion_threshold > 0.0
+            and self.static_keep_ratio < self.keep_ratio
+            and bg_motion < self.static_motion_threshold
+        ):
+            # Smooth ramp from keep_ratio -> static_keep_ratio on calm/tripod shots
+            calm = min(1.0, (self.static_motion_threshold - bg_motion) / max(self.static_motion_threshold * 0.5, 1e-4))
+            effective_keep = self.keep_ratio - calm * (self.keep_ratio - self.static_keep_ratio)
 
         anchor_mask = self._build_anchor_mask(H_p, W_p, x0_vid.device) if has_grid else None
 
@@ -356,6 +373,9 @@ def make_outer_sample_wrapper(cache: TokenMotionCache):
             # Release cached tensors promptly to avoid holding VRAM between runs
             cache.prev_x0_vid.clear()
             cache.prev_res_vid.clear()
+            cache.prev2_res_vid.clear()
+            cache.prev_sigma.clear()
+            cache.prev2_sigma.clear()
 
     return outer_sample_wrap
 
@@ -385,6 +405,8 @@ def make_run_blocks_patch(dm, cache: TokenMotionCache):
 
         branch = cache.resolve_branch(transformer_options)
         step_idx, total_steps = cache.resolve_step(transformer_options, branch)
+        sigmas_t = transformer_options.get("sigmas")
+        cur_sigma = float(sigmas_t.flatten()[0].item()) if sigmas_t is not None else float(max(total_steps - step_idx, 0))
 
         va, vb = (video_seg[0], video_seg[1]) if video_seg is not None else (0, 0)
         L_vid = vb - va
@@ -499,9 +521,26 @@ def make_run_blocks_patch(dm, cache: TokenMotionCache):
 
                 # Reassemble full sequence:
                 # - Non-video tokens take fresh outputs from cur_h directly.
-                # - Video tokens scatter new residuals onto cached residuals.
+                # - Static video tokens use zero-order hold or damped Taylor-1D extrapolation.
                 res_act_vid = cur_h[va : va + K] - x_act_vid
-                full_res_vid = cache._load_tensor(cache.prev_res_vid[branch], device, h.dtype).clone()
+                prev1_res = cache._load_tensor(cache.prev_res_vid[branch], device, h.dtype)
+                prev2_res = cache.prev2_res_vid.get(branch)
+                s1 = cache.prev_sigma.get(branch)
+                s2 = cache.prev2_sigma.get(branch)
+                if (
+                    cache.taylor_lambda > 0.0
+                    and prev2_res is not None
+                    and prev2_res.shape == prev1_res.shape
+                    and s1 is not None
+                    and s2 is not None
+                    and abs(s1 - s2) > 1e-5
+                ):
+                    sigma_ratio = max(0.0, min(2.0, (cur_sigma - s1) / (s1 - s2)))
+                    alpha = cache.taylor_lambda * sigma_ratio
+                    prev2_dev = cache._load_tensor(prev2_res, device, h.dtype)
+                    full_res_vid = prev1_res + alpha * (prev1_res - prev2_dev)
+                else:
+                    full_res_vid = prev1_res.clone()
                 full_res_vid.index_copy_(0, active_vid_idx, res_act_vid)
 
                 h_next = torch.empty_like(h)
@@ -512,8 +551,12 @@ def make_run_blocks_patch(dm, cache: TokenMotionCache):
                     h_next[vb:] = cur_h[va + K :]
                 h = h_next
 
+                cache.prev2_res_vid[branch] = cache.prev_res_vid[branch]
+                if branch in cache.prev_sigma:
+                    cache.prev2_sigma[branch] = cache.prev_sigma[branch]
                 cache.prev_x0_vid[branch] = cache._store_tensor(x0_vid)
                 cache.prev_res_vid[branch] = cache._store_tensor(full_res_vid)
+                cache.prev_sigma[branch] = cur_sigma
                 cache.consecutive_pruned[branch] = consec + 1
 
                 cache.pruned_steps_count += 1
@@ -542,8 +585,13 @@ def make_run_blocks_patch(dm, cache: TokenMotionCache):
 
             if x0_vid is not None and can_prune_layout:
                 full_res_vid = h[va:vb] - x0_vid
+                if branch in cache.prev_res_vid:
+                    cache.prev2_res_vid[branch] = cache.prev_res_vid[branch]
+                if branch in cache.prev_sigma:
+                    cache.prev2_sigma[branch] = cache.prev_sigma[branch]
                 cache.prev_x0_vid[branch] = cache._store_tensor(x0_vid)
                 cache.prev_res_vid[branch] = cache._store_tensor(full_res_vid)
+                cache.prev_sigma[branch] = cur_sigma
                 cache.consecutive_pruned[branch] = 0
                 cache.full_steps_count += 1
                 cache.total_vid_tokens_full += L_vid
