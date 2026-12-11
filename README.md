@@ -81,9 +81,15 @@ All benchmarks were executed on ComfyUI (Windows, `SageAttention`, `H3MemoryOpti
 
 *Barista pouring latte art with a locked-off tripod camera, fine architectural shelf/tile lines, and rising steam.*
 
-**Side-by-Side Video Preview (VDN Baseline vs. VDN + Motion Cache `0.60`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite1_easy_vdn_compare.mp4):
+**Side-by-Side Video Previews:**
 
-![Suite 1 Side-by-Side Animated Preview](assets/suite1_easy_vdn_compare.webp)
+- **VDN-H3 (Baseline vs. Motion Cache `0.60`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite1_easy_vdn_compare.mp4):
+
+![Suite 1 VDN Side-by-Side Animated Preview](assets/suite1_easy_vdn_compare.webp)
+
+- **Turbo LoRA (Baseline vs. Motion Cache `0.60`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite1_easy_turbo_compare.mp4):
+
+![Suite 1 Turbo Side-by-Side Animated Preview](assets/suite1_easy_turbo_compare.webp)
 
 | Configuration | Pruned Step Speed | 8-Step Sampling | Speedup vs Same-Branch Baseline | Total Execution (incl. VAE) | Temporal Smoothness `ftf` (mean / max) | PSNR vs Baseline | Sample Video |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -106,9 +112,15 @@ All benchmarks were executed on ComfyUI (Windows, `SageAttention`, `H3MemoryOpti
 
 *High-motion 3-shot urban combat (`0s / 1s / 2s` hard cuts, camera shake, brick alley perspective lines, rapid strikes), using `MiniMaxH3HybridLoader` with `overlay_preset = block_range_adaln`.*
 
-**Side-by-Side Video Preview (VDN Baseline vs. VDN + Motion Cache `0.70`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite2_hard_1mp_vdn_compare.mp4):
+**Side-by-Side Video Previews:**
 
-![Suite 2 Side-by-Side Animated Preview](assets/suite2_hard_1mp_vdn_compare.webp)
+- **VDN-H3 (Baseline vs. Motion Cache `0.70`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite2_hard_1mp_vdn_compare.mp4):
+
+![Suite 2 VDN Side-by-Side Animated Preview](assets/suite2_hard_1mp_vdn_compare.webp)
+
+- **Turbo LoRA (Baseline vs. Motion Cache `0.70`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite2_hard_1mp_turbo_compare.mp4):
+
+![Suite 2 Turbo Side-by-Side Animated Preview](assets/suite2_hard_1mp_turbo_compare.webp)
 
 | Configuration | Pruned Step Speed | 8-Step Sampling | Speedup vs Same-Branch Baseline | Total Execution (incl. VAE) | Temporal Smoothness `ftf` (mean / p95 / max) | PSNR vs Baseline | Sample Video |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
