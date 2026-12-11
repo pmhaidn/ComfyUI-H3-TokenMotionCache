@@ -1,0 +1,18 @@
+[project]
+name = "comfyui-h3-tokenmotioncache"
+description = "Token-Level Motion Caching for MiniMax H3 (8-step VDN-H3 & Turbo LoRA) in ComfyUI: shot-aware spatial tube pruning with sparse geometric anchors and zero step skipping."
+version = "1.0.0"
+license = { file = "LICENSE" }
+readme = "README.md"
+requires-python = ">=3.10"
+keywords = ["comfyui", "minimax-h3", "vdn-h3", "token-pruning", "motion-cache", "video-diffusion"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/pmhaidn/ComfyUI-H3-TokenMotionCache"
+"Bug Tracker" = "https://github.com/pmhaidn/ComfyUI-H3-TokenMotionCache/issues"
+
+[tool.comfy]
+PublisherId = "pmhaidn"
+DisplayName = "ComfyUI-H3-TokenMotionCache"
+Icon = ""
