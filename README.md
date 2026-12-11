@@ -55,6 +55,11 @@ Restart ComfyUI. The node appears under **`model_patches/minimax_h3`** as **`Min
 
 Place **`MiniMax H3 Token Motion Cache`** in your `MODEL` chain right after `ApplyVDNH3Advanced` / `LoraLoaderModelOnly` / `H3MemoryOptimization` and before `BasicGuider` & `BasicScheduler`.
 
+### Sample Workflow (Standalone — Zero Extra Custom Nodes)
+
+Download and drag-and-drop into ComfyUI:
+- **[`workflows/minimax_h3_turbo_token_motion_cache_hard_scene.json`](workflows/minimax_h3_turbo_token_motion_cache_hard_scene.json)** — Ready-to-run 1.0 MP (`1184×896`, 73 frames) 3-shot urban combat workflow using **only built-in ComfyUI core nodes** (`UNETLoader`, `LoraLoaderModelOnly`, `EmptyMiniMaxH3LatentAV`, `SamplerCustomAdvanced`, etc.) + `MiniMax H3 Token Motion Cache`. No VDN, Extender, or third-party helper nodes required.
+
 | Parameter | Default | Description |
 | --- | :---: | --- |
 | `enabled` | `True` | Toggle caching on/off for quick A/B comparisons. |
