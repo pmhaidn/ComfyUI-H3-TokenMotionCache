@@ -113,34 +113,34 @@ All benchmarks were executed on ComfyUI (Windows, `SageAttention`, `H3MemoryOpti
 
 ---
 
-### Suite 2 — Hard 3-Shot Moving-Camera Action (`1.0 MP`, `keep_ratio = 0.70`, `1184×896` 4:3, `22,792` Video Tokens)
+### Suite 2 — Hard 3-Shot Moving-Camera Action (`1.0 MP`, `keep_ratio = 0.60`, `1184×896` 4:3, `22,792` Video Tokens)
 
 *High-motion 3-shot urban combat (`0s / 1s / 2s` hard cuts, camera shake, brick alley perspective lines, rapid strikes), using `MiniMaxH3HybridLoader` with `overlay_preset = block_range_adaln`.*
 
 **Side-by-Side Video Previews:**
 
-- **VDN-H3 (Baseline vs. Motion Cache `0.70`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite2_hard_1mp_vdn_compare.mp4):
+- **VDN-H3 (Baseline vs. Motion Cache `0.60`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite2_hard_1mp_vdn_compare.mp4):
 
 ![Suite 2 VDN Side-by-Side Animated Preview](assets/suite2_hard_1mp_vdn_compare.webp)
 
-- **Turbo LoRA (Baseline vs. Motion Cache `0.70`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite2_hard_1mp_turbo_compare.mp4):
+- **Turbo LoRA (Baseline vs. Motion Cache `0.60`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite2_hard_1mp_turbo_compare.mp4):
 
 ![Suite 2 Turbo Side-by-Side Animated Preview](assets/suite2_hard_1mp_turbo_compare.webp)
 
 | Configuration | Pruned Step Speed | 8-Step Sampling | Speedup vs Same-Branch Baseline | Total Execution (incl. VAE) | Temporal Smoothness `ftf` (mean / p95 / max) | PSNR vs Baseline | Sample Video |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Turbo LoRA** (`100%`) | `16.76 s/it` *(full)* | `134.1s` | 1.00× | `200.3s` | `18.67` / `30.10` / `58.99` | — | [MP4](assets/videos/suite2_hard_1mp_turbo_base.mp4) |
-| **Turbo LoRA + Motion Cache (`0.70`)** | `~13.0 s/it` | `132.3s` (`16.54 s/it`) | ~1.01× *(quality-first)* | `147.8s` | **`16.91` / `27.31` / `52.63`** | **`15.18 dB`** | [MP4](assets/videos/suite2_hard_1mp_turbo_mc070.mp4) |
+| **Turbo LoRA + Motion Cache (`0.60`)** | `~11.3 s/it` | **`120.0s`** (`15.00 s/it`) | **1.12× (-10.5%)** | **`137.0s`** | **`16.18` / `22.03` / `51.51`** | **`15.06 dB`** | [MP4](assets/videos/suite2_hard_1mp_turbo_mc060.mp4) |
 | **VDN Default** (`100%`) | `25.66 s/it` *(full)* | `205.3s` | 1.00× | `222.1s` | `17.28` / `21.57` / `61.16` | — | [MP4](assets/videos/suite2_hard_1mp_vdn_base.mp4) |
-| **VDN Default + Motion Cache (`0.70`)** | **`13.21 s/it`** *(1.94×/step)* | **`169.7s`** (`21.21 s/it`) | **1.21× (-17.3%)** | **`185.6s`** | `18.67` / `29.50` / `64.25` | `13.41 dB` | [MP4](assets/videos/suite2_hard_1mp_vdn_mc070.mp4) |
+| **VDN Default + Motion Cache (`0.60`)** | **`12.20 s/it`** *(2.10×/step)* | **`165.8s`** (`20.73 s/it`) | **1.24× (-19.2%)** | **`185.4s`** | `18.07` / `25.39` / **`57.66`** | `14.66 dB` | [MP4](assets/videos/suite2_hard_1mp_vdn_mc060.mp4) |
 
-*Rows (top to bottom): `Turbo Base`, `Turbo + MC (0.70)`, `VDN Base`, `VDN + MC (0.70)` at `1184×896` across Frames `0, 14, 28, 42, 56, 72`:*
+*Rows (top to bottom): `Turbo Base`, `Turbo + MC (0.60)`, `VDN Base`, `VDN + MC (0.60)` at `1184×896` across Frames `0, 14, 28, 42, 56, 72`:*
 
-![Suite 2 Hard 1MP 0.70 Benchmark](assets/benchmark_hard_1mp_070.png)
+![Suite 2 Hard 1MP 0.60 Benchmark](assets/benchmark_hard_1mp_060.png)
 
-*1:1 zoomed brick-wall & punch crop at Frame 56 (`Top: Turbo Base | Turbo + MC 0.70`, `Bottom: VDN Base | VDN + MC 0.70`):*
+*1:1 zoomed brick-wall & punch crop at Frame 56 (`Top: Turbo Base | Turbo + MC 0.60`, `Bottom: VDN Base | VDN + MC 0.60`):*
 
-![Suite 2 Hard 1MP 0.70 Crop](assets/benchmark_hard_1mp_070_crop.png)
+![Suite 2 Hard 1MP 0.60 Crop](assets/benchmark_hard_1mp_060_crop.png)
 
 ---
 
