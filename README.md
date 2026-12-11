@@ -81,12 +81,16 @@ All benchmarks were executed on ComfyUI (Windows, `SageAttention`, `H3MemoryOpti
 
 *Barista pouring latte art with a locked-off tripod camera, fine architectural shelf/tile lines, and rising steam.*
 
-| Configuration | Pruned Step Speed | 8-Step Sampling | Speedup vs Same-Branch Baseline | Total Execution (incl. VAE) | Temporal Smoothness `ftf` (mean / max) | PSNR vs Baseline |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Turbo LoRA** (`100%`) | `11.83 s/it` *(full)* | `94.6s` | 1.00× | — *(cold load)* | `2.44` / `5.78` | — |
-| **Turbo LoRA + Motion Cache (`0.60`)** | `~9.1 s/it` | **`87.1s`** (`10.94 s/it`) | **1.09× (-7.9%)** | **`98.2s`** | `2.56` / `6.06` | `15.53 dB` |
-| **VDN Default** (`100%`) | `18.47 s/it` *(full)* | `147.8s` | 1.00× | `184.5s` | `2.61` / `6.69` | — |
-| **VDN Default + Motion Cache (`0.60`)** | **`8.6–9.1 s/it`** *(2.1×/step)* | **`120.5s`** (`15.06 s/it`) | **1.23× (-18.5%)** | **`131.4s`** | `2.66` / **`6.08`** | **`17.49 dB`** |
+**Side-by-Side Video Preview (VDN Baseline vs. VDN + Motion Cache `0.60`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite1_easy_vdn_compare.mp4):
+
+![Suite 1 Side-by-Side Animated Preview](assets/suite1_easy_vdn_compare.webp)
+
+| Configuration | Pruned Step Speed | 8-Step Sampling | Speedup vs Same-Branch Baseline | Total Execution (incl. VAE) | Temporal Smoothness `ftf` (mean / max) | PSNR vs Baseline | Sample Video |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Turbo LoRA** (`100%`) | `11.83 s/it` *(full)* | `94.6s` | 1.00× | — *(cold load)* | `2.44` / `5.78` | — | [MP4](assets/videos/suite1_easy_turbo_base.mp4) |
+| **Turbo LoRA + Motion Cache (`0.60`)** | `~9.1 s/it` | **`87.1s`** (`10.94 s/it`) | **1.09× (-7.9%)** | **`98.2s`** | `2.56` / `6.06` | `15.53 dB` | [MP4](assets/videos/suite1_easy_turbo_mc060.mp4) |
+| **VDN Default** (`100%`) | `18.47 s/it` *(full)* | `147.8s` | 1.00× | `184.5s` | `2.61` / `6.69` | — | [MP4](assets/videos/suite1_easy_vdn_base.mp4) |
+| **VDN Default + Motion Cache (`0.60`)** | **`8.6–9.1 s/it`** *(2.1×/step)* | **`120.5s`** (`15.06 s/it`) | **1.23× (-18.5%)** | **`131.4s`** | `2.66` / **`6.08`** | **`17.49 dB`** | [MP4](assets/videos/suite1_easy_vdn_mc060.mp4) |
 
 *Rows (top to bottom): `Turbo Base`, `Turbo + MC (0.60)`, `VDN Base`, `VDN + MC (0.60)` across Frames `0, 14, 28, 42, 56, 72`:*
 
@@ -102,12 +106,16 @@ All benchmarks were executed on ComfyUI (Windows, `SageAttention`, `H3MemoryOpti
 
 *High-motion 3-shot urban combat (`0s / 1s / 2s` hard cuts, camera shake, brick alley perspective lines, rapid strikes), using `MiniMaxH3HybridLoader` with `overlay_preset = block_range_adaln`.*
 
-| Configuration | Pruned Step Speed | 8-Step Sampling | Speedup vs Same-Branch Baseline | Total Execution (incl. VAE) | Temporal Smoothness `ftf` (mean / p95 / max) | PSNR vs Baseline |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Turbo LoRA** (`100%`) | `16.76 s/it` *(full)* | `134.1s` | 1.00× | `200.3s` | `18.67` / `30.10` / `58.99` | — |
-| **Turbo LoRA + Motion Cache (`0.70`)** | `~13.0 s/it` | `132.3s` (`16.54 s/it`) | ~1.01× *(quality-first)* | `147.8s` | **`16.91` / `27.31` / `52.63`** | **`15.18 dB`** |
-| **VDN Default** (`100%`) | `25.66 s/it` *(full)* | `205.3s` | 1.00× | `222.1s` | `17.28` / `21.57` / `61.16` | — |
-| **VDN Default + Motion Cache (`0.70`)** | **`13.21 s/it`** *(1.94×/step)* | **`169.7s`** (`21.21 s/it`) | **1.21× (-17.3%)** | **`185.6s`** | `18.67` / `29.50` / `64.25` | `13.41 dB` |
+**Side-by-Side Video Preview (VDN Baseline vs. VDN + Motion Cache `0.70`)** — [Download / Watch Full Side-by-Side MP4](assets/videos/suite2_hard_1mp_vdn_compare.mp4):
+
+![Suite 2 Side-by-Side Animated Preview](assets/suite2_hard_1mp_vdn_compare.webp)
+
+| Configuration | Pruned Step Speed | 8-Step Sampling | Speedup vs Same-Branch Baseline | Total Execution (incl. VAE) | Temporal Smoothness `ftf` (mean / p95 / max) | PSNR vs Baseline | Sample Video |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Turbo LoRA** (`100%`) | `16.76 s/it` *(full)* | `134.1s` | 1.00× | `200.3s` | `18.67` / `30.10` / `58.99` | — | [MP4](assets/videos/suite2_hard_1mp_turbo_base.mp4) |
+| **Turbo LoRA + Motion Cache (`0.70`)** | `~13.0 s/it` | `132.3s` (`16.54 s/it`) | ~1.01× *(quality-first)* | `147.8s` | **`16.91` / `27.31` / `52.63`** | **`15.18 dB`** | [MP4](assets/videos/suite2_hard_1mp_turbo_mc070.mp4) |
+| **VDN Default** (`100%`) | `25.66 s/it` *(full)* | `205.3s` | 1.00× | `222.1s` | `17.28` / `21.57` / `61.16` | — | [MP4](assets/videos/suite2_hard_1mp_vdn_base.mp4) |
+| **VDN Default + Motion Cache (`0.70`)** | **`13.21 s/it`** *(1.94×/step)* | **`169.7s`** (`21.21 s/it`) | **1.21× (-17.3%)** | **`185.6s`** | `18.67` / `29.50` / `64.25` | `13.41 dB` | [MP4](assets/videos/suite2_hard_1mp_vdn_mc070.mp4) |
 
 *Rows (top to bottom): `Turbo Base`, `Turbo + MC (0.70)`, `VDN Base`, `VDN + MC (0.70)` at `1184×896` across Frames `0, 14, 28, 42, 56, 72`:*
 
