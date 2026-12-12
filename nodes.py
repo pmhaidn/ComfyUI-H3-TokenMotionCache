@@ -97,28 +97,7 @@ class ApplyH3TokenMotionCache:
                 }),
                 "cache_device": (["gpu", "cpu"], {
                     "default": "gpu",
-                    "tooltip": "Where to store the cached video-token tensors (~200-600 MB total). Use 'cpu' only if VRAM is extremely tight.",
-                }),
-                "static_motion_threshold": ("FLOAT", {
-                    "default": 0.0,
-                    "min": 0.00,
-                    "max": 2.00,
-                    "step": 0.05,
-                    "tooltip": "Inter-frame background motion threshold below which keep_ratio smoothly lowers toward static_keep_ratio (0.0 disables; typical tripod bg_motion is ~0.90-1.10).",
-                }),
-                "static_keep_ratio": ("FLOAT", {
-                    "default": 0.45,
-                    "min": 0.10,
-                    "max": 1.00,
-                    "step": 0.05,
-                    "tooltip": "Lower keep_ratio used automatically on calm/tripod steps when bg_motion < static_motion_threshold.",
-                }),
-                "taylor_lambda": ("FLOAT", {
-                    "default": 0.35,
-                    "min": 0.00,
-                    "max": 1.00,
-                    "step": 0.05,
-                    "tooltip": "Damped 1st-order Taylor extrapolation weight for static video tokens (0.0 = zero-order hold, 0.3-0.5 recommended).",
+                    "tooltip": "Where to store the two cached video-token tensors (~200-400 MB total). Use 'cpu' only if VRAM is extremely tight.",
                 }),
                 "verbose": ("BOOLEAN", {
                     "default": True,
@@ -154,9 +133,6 @@ class ApplyH3TokenMotionCache:
         anchor_stride=3,
         shot_cut_factor=1.6,
         cache_device="gpu",
-        static_motion_threshold=0.0,
-        static_keep_ratio=0.45,
-        taylor_lambda=0.35,
         verbose=True,
     ):
         if not enabled or keep_ratio >= 0.999:
@@ -175,9 +151,6 @@ class ApplyH3TokenMotionCache:
             shot_cut_factor=shot_cut_factor,
             adaptive_pan_threshold=adaptive_pan_threshold,
             pan_keep_ratio=pan_keep_ratio,
-            static_motion_threshold=static_motion_threshold,
-            static_keep_ratio=static_keep_ratio,
-            taylor_lambda=taylor_lambda,
             cache_device=cache_device,
             verbose=verbose,
         )

@@ -1,88 +1,272 @@
 {
-  "id": "b6f4e902-7c8d-4e3a-9d6a-2c4d9f51a001",
+  "id": "suite2-hard-1mp-turbo-mc060-reconstructed",
   "revision": 0,
-  "last_node_id": 15,
-  "last_link_id": 17,
+  "last_node_id": 204,
+  "last_link_id": 25,
   "nodes": [
     {
-      "id": 1,
-      "type": "MarkdownNote",
-      "pos": [40, 40],
-      "size": [420, 320],
+      "id": 128,
+      "type": "CLIPLoader",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        340,
+        106
+      ],
       "flags": {},
       "order": 0,
       "mode": 0,
       "inputs": [],
-      "outputs": [],
-      "title": "Sample Workflow: MiniMax H3 Turbo + Token Motion Cache",
-      "widgets_values": [
-        "## MiniMax H3 Turbo + Token Motion Cache (Hard 3-Shot Scene)\n\nThis workflow uses **ComfyUI core nodes** + **ComfyUI-MiniMax-H3-Turbo** (`MiniMaxH3TurboLoRA`) + **ComfyUI-H3-TokenMotionCache**.\n\n### Quick Tips\n- **Why `MiniMax-H3 Turbo LoRA`?** On pruned / curve-base H3 checkpoints, standard `LoraLoaderModelOnly` drops all 50 `adaln_proj` LoRA layers; `MiniMaxH3TurboLoRA` preserves them via e-grid re-injection.\n- **A/B Test:** Toggle `enabled` (`True` / `False`) on **MiniMax H3 Token Motion Cache** to compare speed and quality.\n- **Hard Moving-Camera Action (default here):** `keep_ratio = 0.60`, `cooldown_steps = 2`, `anchor_stride = 3`, `taylor_lambda = 0.35`.\n- **Static / Tripod Scenes:** Lower `keep_ratio` to `0.45–0.50` for higher speedup.\n- **Dynamic VRAM / Compiler note:** Launch ComfyUI with `--disable-comfy-compiler` when combining custom block/attention patches.\n\n### Required Models (ComfyUI/models/)\n- `diffusion_models/`: MiniMax H3 checkpoint (e.g. `minimax_h3_ref2va_pruned_int8_convrot.safetensors` or `10Eros_Max_h3_ref2va_beta2_pruned_int8_convrot.safetensors`)\n- `loras/`: 8-step Turbo LoRA (e.g. `minimax_h3_turbo_v4_step600_ema.safetensors`)\n- `text_encoders/`: Qwen3-VL H3 text encoder\n- `vae/`: `minimax_h3_video_vae_fp16.safetensors` & `minimax_h3_audio_vae_fp32.safetensors`"
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            3
+          ]
+        }
       ],
-      "color": "#222",
-      "bgcolor": "#000"
+      "properties": {
+        "Node name for S&R": "CLIPLoader"
+      },
+      "widgets_values": [
+        "qwen3vl_32b_h3_ultra_uncensored_heretic_int8_convrot.safetensors",
+        "minimax",
+        "default"
+      ]
     },
     {
-      "id": 2,
-      "type": "UNETLoader",
-      "pos": [40, 420],
-      "size": [380, 82],
+      "id": 119,
+      "type": "VAELoader",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        340,
+        60
+      ],
       "flags": {},
       "order": 1,
       "mode": 0,
       "inputs": [],
       "outputs": [
-        { "name": "MODEL", "type": "MODEL", "links": [1] }
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            4,
+            17
+          ]
+        }
       ],
-      "properties": { "Node name for S&R": "UNETLoader" },
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
       "widgets_values": [
-        "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "minimax_h3_video_vae_int8_convrot.safetensors"
+      ]
+    },
+    {
+      "id": 120,
+      "type": "VAELoader",
+      "pos": [
+        40,
+        260
+      ],
+      "size": [
+        340,
+        60
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            5,
+            19
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "minimax_h3_audio_vae_fp32.safetensors"
+      ]
+    },
+    {
+      "id": 115,
+      "type": "ResolutionSelector",
+      "pos": [
+        40,
+        340
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "width",
+          "type": "INT",
+          "links": [
+            6
+          ]
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ResolutionSelector"
+      },
+      "widgets_values": [
+        "4:3 (Standard)",
+        1.0,
+        32,
+        ""
+      ]
+    },
+    {
+      "id": 175,
+      "type": "MiniMaxH3HybridLoader",
+      "pos": [
+        40,
+        520
+      ],
+      "size": [
+        380,
+        250
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            25
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MiniMaxH3HybridLoader"
+      },
+      "widgets_values": [
+        "10Eros_Max_h3_fl2va_beta2_pruned_int8_convrot.safetensors",
+        "10Eros_Max_h3_ref2va_beta2_pruned_int8_convrot.safetensors",
+        "block_range_adaln",
+        35,
+        49,
+        false,
+        "",
+        "",
         "default"
       ]
     },
     {
-      "id": 3,
-      "type": "MiniMaxH3TurboLoRA",
-      "pos": [460, 420],
-      "size": [380, 106],
+      "id": 183,
+      "type": "H3MemoryOptimization",
+      "pos": [
+        840,
+        520
+      ],
+      "size": [
+        340,
+        240
+      ],
       "flags": {},
-      "order": 2,
+      "order": 5,
       "mode": 0,
       "inputs": [
-        { "name": "model", "type": "MODEL", "link": 1 }
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 1
+        }
       ],
       "outputs": [
-        { "name": "MODEL", "type": "MODEL", "links": [2] }
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            2
+          ]
+        }
       ],
-      "properties": { "Node name for S&R": "MiniMaxH3TurboLoRA" },
+      "properties": {
+        "Node name for S&R": "H3MemoryOptimization"
+      },
       "widgets_values": [
-        "minimax_h3_turbo_v4_step600_ema.safetensors",
-        1.0,
-        false
+        "auto",
+        "auto",
+        4096,
+        true,
+        "Auto",
+        "Auto",
+        "Auto",
+        "Standard"
       ]
     },
     {
-      "id": 4,
+      "id": 204,
       "type": "ApplyH3TokenMotionCache",
-      "pos": [880, 40],
-      "size": [360, 390],
+      "pos": [
+        1220,
+        520
+      ],
+      "size": [
+        360,
+        440
+      ],
       "flags": {},
-      "order": 3,
+      "order": 6,
       "mode": 0,
       "inputs": [
-        { "name": "model", "type": "MODEL", "link": 2 }
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 2
+        }
       ],
       "outputs": [
-        { "name": "model", "type": "MODEL", "links": [3, 4] }
+        {
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            8,
+            10
+          ]
+        }
       ],
-      "properties": { "Node name for S&R": "ApplyH3TokenMotionCache" },
+      "properties": {
+        "Node name for S&R": "ApplyH3TokenMotionCache"
+      },
       "widgets_values": [
         true,
-        0.60,
+        0.6,
         2,
         2,
         true,
         0.95,
-        0.80,
+        0.8,
         1,
         2,
         "spatial_tube",
@@ -90,103 +274,179 @@
         3,
         1.6,
         "gpu",
-        0.0,
-        0.45,
-        0.35,
         true
-      ],
-      "color": "#233",
-      "bgcolor": "#355"
-    },
-    {
-      "id": 5,
-      "type": "CLIPLoader",
-      "pos": [40, 560],
-      "size": [380, 106],
-      "flags": {},
-      "order": 4,
-      "mode": 0,
-      "inputs": [],
-      "outputs": [
-        { "name": "CLIP", "type": "CLIP", "links": [5] }
-      ],
-      "properties": { "Node name for S&R": "CLIPLoader" },
-      "widgets_values": [
-        "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
-        "minimax",
-        "default"
       ]
     },
     {
-      "id": 6,
-      "type": "CLIPTextEncode",
-      "pos": [460, 560],
-      "size": [420, 260],
-      "flags": {},
-      "order": 5,
-      "mode": 0,
-      "inputs": [
-        { "name": "clip", "type": "CLIP", "link": 5 }
+      "id": 178,
+      "type": "MiniMaxH3UnifiedToVideo",
+      "pos": [
+        460,
+        40
       ],
-      "outputs": [
-        { "name": "CONDITIONING", "type": "CONDITIONING", "links": [6] }
+      "size": [
+        480,
+        420
       ],
-      "properties": { "Node name for S&R": "CLIPTextEncode" },
-      "widgets_values": [
-        "subject_definitions:\n<Subject 1> is an agile young East Asian woman in her mid-20s with her dark hair tied in a messy low ponytail, portraying a skilled fighter in matte black urban tactical clothing.\n<Subject 2> is a police officer, dressed in a standard dark uniform with a tactical vest, acting as her opponent.\n\nsummary:\nA 3-second real-time 24fps multi-shot live-action martial arts sequence in a gritty urban alley (strictly normal speed, no slow motion). <Subject 1> skillfully engages in hand-to-hand combat with a police officer, emphasizing speed, precision, and tight-in physical impact.\n\ndetailed_description:\nThe video uses a 4:3 cinematic aspect ratio, featuring a gritty, high-contrast action aesthetic: heavy film grain, cool-toned urban lighting, and a fast-paced, kinetic editing style focusing on close-up combat details to ensure the action is crisp and clear.\n\n[Shot 1] At 00:00.000, a tight medium close-up establishes the confrontation. <Subject 2> lunges forward to grab <Subject 1>, but she instantly reacts with a fluid, precise deflection and steps inside his guard.\n\n[Shot 2] At 00:01.000, a fast cut to a tight close-up on <Subject 1>. She uses her forearm to strike the officer's arm away, followed by a swift, disciplined palm strike to his chest. The impact ripples the fabric of his vest and pushes him back against a brick wall. Her expression is locked in cold concentration.\n\n[Shot 3] At 00:02.000, a dynamic cut to an over-the-shoulder angle behind <Subject 2>. As the officer tries to recover, <Subject 1> whips a sharp, fast high kick into his shoulder, sending him stumbling out of frame, finishing in a grounded stance at the 3-second mark.\n\noverall_soundscape:\nSharp grunts of exertion, the aggressive rustle of tactical clothing, the hard, visceral \"thud\" of physical strikes, and heavy footsteps echoing on concrete.\n\nnon_diegetic_music:\nA fast-paced, high-intensity industrial action track with driving percussive beats and a sharp, repeating synthetic staccato underscoring the rapid fight."
-      ]
-    },
-    {
-      "id": 7,
-      "type": "EmptyMiniMaxH3LatentAV",
-      "pos": [460, 870],
-      "size": [340, 106],
-      "flags": {},
-      "order": 6,
-      "mode": 0,
-      "inputs": [],
-      "outputs": [
-        { "name": "LATENT", "type": "LATENT", "links": [10] }
-      ],
-      "properties": { "Node name for S&R": "EmptyMiniMaxH3LatentAV" },
-      "widgets_values": [
-        1184,
-        896,
-        73
-      ]
-    },
-    {
-      "id": 8,
-      "type": "BasicGuider",
-      "pos": [1300, 160],
-      "size": [260, 54],
       "flags": {},
       "order": 7,
       "mode": 0,
       "inputs": [
-        { "name": "model", "type": "MODEL", "link": 3 },
-        { "name": "conditioning", "type": "CONDITIONING", "link": 6 }
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 4
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "link": 6
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "link": 7
+        },
+        {
+          "name": "audio_vae",
+          "type": "VAE",
+          "link": 5
+        },
+        {
+          "name": "first_frame",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "ref_images",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "ref_videos",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "ref_video_audios",
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "name": "ref_audios",
+          "type": "AUDIO",
+          "link": null
+        }
       ],
       "outputs": [
-        { "name": "GUIDER", "type": "GUIDER", "links": [7] }
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "links": [
+            9
+          ]
+        },
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            15
+          ]
+        }
       ],
-      "properties": { "Node name for S&R": "BasicGuider" }
+      "properties": {
+        "Node name for S&R": "MiniMaxH3UnifiedToVideo"
+      },
+      "widgets_values": [
+        "subject_definitions:\n<Subject 1> is an agile young East Asian woman in her mid-20s with her dark hair tied in a messy low ponytail, portraying a skilled fighter in matte black urban tactical clothing.\n<Subject 2> is a police officer, dressed in a standard dark uniform with a tactical vest, acting as her opponent.\n\nsummary:\nA 3-second real-time 24fps multi-shot live-action martial arts sequence in a gritty urban alley (strictly normal speed, no slow motion). <Subject 1> skillfully engages in hand-to-hand combat with a police officer, emphasizing speed, precision, and tight-in physical impact.\n\ndetailed_description:\nThe video uses a 4:3 cinematic aspect ratio, featuring a gritty, high-contrast action aesthetic: heavy film grain, cool-toned urban lighting, and a fast-paced, kinetic editing style focusing on close-up combat details to ensure the action is crisp and clear.\n\n[Shot 1] At 00:00.000, a tight medium close-up establishes the confrontation. <Subject 2> lunges forward to grab <Subject 1>, but she instantly reacts with a fluid, precise deflection and steps inside his guard.\n\n[Shot 2] At 00:01.000, a fast cut to a tight close-up on <Subject 1>. She uses her forearm to strike the officer's arm away, followed by a swift, disciplined palm strike to his chest. The impact ripples the fabric of his vest and pushes him back against a brick wall. Her expression is locked in cold concentration.\n\n[Shot 3] At 00:02.000, a dynamic cut to an over-the-shoulder angle behind <Subject 2>. As the officer tries to recover, <Subject 1> whips a sharp, fast high kick into his shoulder, sending him stumbling out of frame, finishing in a grounded stance at the 3-second mark.\n\noverall_soundscape:\nSharp grunts of exertion, the aggressive rustle of tactical clothing, the hard, visceral \"thud\" of physical strikes, and heavy footsteps echoing on concrete.\n\nnon_diegetic_music:\nA fast-paced, high-intensity industrial action track with driving percussive beats and a sharp, repeating synthetic staccato underscoring the rapid fight.",
+        73,
+        true,
+        "match"
+      ]
     },
     {
-      "id": 9,
-      "type": "BasicScheduler",
-      "pos": [1300, 260],
-      "size": [260, 106],
+      "id": 126,
+      "type": "BasicGuider",
+      "pos": [
+        1220,
+        40
+      ],
+      "size": [
+        240,
+        60
+      ],
       "flags": {},
       "order": 8,
       "mode": 0,
       "inputs": [
-        { "name": "model", "type": "MODEL", "link": 4 }
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 8
+        },
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 9
+        }
       ],
       "outputs": [
-        { "name": "SIGMAS", "type": "SIGMAS", "links": [8] }
+        {
+          "name": "GUIDER",
+          "type": "GUIDER",
+          "links": [
+            12
+          ]
+        }
       ],
-      "properties": { "Node name for S&R": "BasicScheduler" },
+      "properties": {
+        "Node name for S&R": "BasicGuider"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 124,
+      "type": "BasicScheduler",
+      "pos": [
+        1220,
+        140
+      ],
+      "size": [
+        260,
+        106
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 10
+        }
+      ],
+      "outputs": [
+        {
+          "name": "SIGMAS",
+          "type": "SIGMAS",
+          "links": [
+            14
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "BasicScheduler"
+      },
       "widgets_values": [
         "beta",
         8,
@@ -194,147 +454,316 @@
       ]
     },
     {
-      "id": 10,
+      "id": 166,
       "type": "KSamplerSelect",
-      "pos": [1300, 410],
-      "size": [260, 58],
-      "flags": {},
-      "order": 9,
-      "mode": 0,
-      "inputs": [],
-      "outputs": [
-        { "name": "SAMPLER", "type": "SAMPLER", "links": [9] }
+      "pos": [
+        1220,
+        290
       ],
-      "properties": { "Node name for S&R": "KSamplerSelect" },
-      "widgets_values": [
-        "euler"
-      ]
-    },
-    {
-      "id": 11,
-      "type": "RandomNoise",
-      "pos": [1300, 510],
-      "size": [260, 82],
+      "size": [
+        260,
+        60
+      ],
       "flags": {},
       "order": 10,
       "mode": 0,
       "inputs": [],
       "outputs": [
-        { "name": "NOISE", "type": "NOISE", "links": [11] }
+        {
+          "name": "SAMPLER",
+          "type": "SAMPLER",
+          "links": [
+            13
+          ]
+        }
       ],
-      "properties": { "Node name for S&R": "RandomNoise" },
+      "properties": {
+        "Node name for S&R": "KSamplerSelect"
+      },
+      "widgets_values": [
+        "euler"
+      ]
+    },
+    {
+      "id": 129,
+      "type": "RandomNoise",
+      "pos": [
+        1220,
+        390
+      ],
+      "size": [
+        260,
+        82
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "NOISE",
+          "type": "NOISE",
+          "links": [
+            11
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "RandomNoise"
+      },
       "widgets_values": [
         98,
         "fixed"
       ]
     },
     {
-      "id": 12,
+      "id": 125,
       "type": "SamplerCustomAdvanced",
-      "pos": [1620, 260],
-      "size": [280, 130],
-      "flags": {},
-      "order": 11,
-      "mode": 0,
-      "inputs": [
-        { "name": "noise", "type": "NOISE", "link": 11 },
-        { "name": "guider", "type": "GUIDER", "link": 7 },
-        { "name": "sampler", "type": "SAMPLER", "link": 9 },
-        { "name": "sigmas", "type": "SIGMAS", "link": 8 },
-        { "name": "latent_image", "type": "LATENT", "link": 10 }
+      "pos": [
+        1620,
+        120
       ],
-      "outputs": [
-        { "name": "output", "type": "LATENT", "links": [12, 13] },
-        { "name": "denoised_output", "type": "LATENT", "links": [] }
+      "size": [
+        280,
+        140
       ],
-      "properties": { "Node name for S&R": "SamplerCustomAdvanced" }
-    },
-    {
-      "id": 13,
-      "type": "VAELoader",
-      "pos": [1620, 440],
-      "size": [340, 58],
       "flags": {},
       "order": 12,
       "mode": 0,
-      "inputs": [],
-      "outputs": [
-        { "name": "VAE", "type": "VAE", "links": [14] }
+      "inputs": [
+        {
+          "name": "noise",
+          "type": "NOISE",
+          "link": 11
+        },
+        {
+          "name": "guider",
+          "type": "GUIDER",
+          "link": 12
+        },
+        {
+          "name": "sampler",
+          "type": "SAMPLER",
+          "link": 13
+        },
+        {
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 14
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 15
+        }
       ],
-      "properties": { "Node name for S&R": "VAELoader" },
-      "widgets_values": [
-        "minimax_h3_video_vae_fp16.safetensors"
-      ]
+      "outputs": [
+        {
+          "name": "output",
+          "type": "LATENT",
+          "links": [
+            16,
+            18
+          ]
+        },
+        {
+          "name": "denoised_output",
+          "type": "LATENT",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SamplerCustomAdvanced"
+      },
+      "widgets_values": []
     },
     {
-      "id": 14,
-      "type": "VAELoader",
-      "pos": [1620, 540],
-      "size": [340, 58],
+      "id": 122,
+      "type": "VAEDecode",
+      "pos": [
+        1940,
+        80
+      ],
+      "size": [
+        220,
+        60
+      ],
       "flags": {},
       "order": 13,
       "mode": 0,
-      "inputs": [],
-      "outputs": [
-        { "name": "VAE", "type": "VAE", "links": [15] }
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 16
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 17
+        }
       ],
-      "properties": { "Node name for S&R": "VAELoader" },
-      "widgets_values": [
-        "minimax_h3_audio_vae_fp32.safetensors"
-      ]
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            20
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "widgets_values": []
     },
     {
-      "id": 15,
-      "type": "VAEDecode",
-      "pos": [1960, 260],
-      "size": [210, 54],
+      "id": 121,
+      "type": "VAEDecodeAudio",
+      "pos": [
+        1940,
+        200
+      ],
+      "size": [
+        220,
+        60
+      ],
       "flags": {},
       "order": 14,
       "mode": 0,
       "inputs": [
-        { "name": "samples", "type": "LATENT", "link": 12 },
-        { "name": "vae", "type": "VAE", "link": 14 }
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 18
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 19
+        }
       ],
       "outputs": [
-        { "name": "IMAGE", "type": "IMAGE", "links": [16] }
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            21
+          ]
+        }
       ],
-      "properties": { "Node name for S&R": "VAEDecode" }
+      "properties": {
+        "Node name for S&R": "VAEDecodeAudio"
+      },
+      "widgets_values": []
     },
     {
-      "id": 16,
-      "type": "VAEDecodeAudio",
-      "pos": [1960, 360],
-      "size": [210, 54],
+      "id": 169,
+      "type": "MiniMaxH3LoopTrim",
+      "pos": [
+        2200,
+        100
+      ],
+      "size": [
+        280,
+        180
+      ],
       "flags": {},
       "order": 15,
       "mode": 0,
       "inputs": [
-        { "name": "samples", "type": "LATENT", "link": 13 },
-        { "name": "vae", "type": "VAE", "link": 15 }
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 20
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 21
+        },
+        {
+          "name": "state",
+          "type": "H3_CHAIN_STATE",
+          "link": null
+        }
       ],
       "outputs": [
-        { "name": "AUDIO", "type": "AUDIO", "links": [17] }
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            22
+          ]
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            23
+          ]
+        },
+        {
+          "name": "images_with_overlap",
+          "type": "IMAGE",
+          "links": []
+        },
+        {
+          "name": "overlap_frames",
+          "type": "INT",
+          "links": []
+        }
       ],
-      "properties": { "Node name for S&R": "VAEDecodeAudio" }
+      "properties": {
+        "Node name for S&R": "MiniMaxH3LoopTrim"
+      },
+      "widgets_values": [
+        0,
+        24.0,
+        true,
+        0
+      ]
     },
     {
-      "id": 17,
+      "id": 130,
       "type": "CreateVideo",
-      "pos": [2220, 260],
-      "size": [260, 170],
+      "pos": [
+        2520,
+        100
+      ],
+      "size": [
+        280,
+        180
+      ],
       "flags": {},
       "order": 16,
       "mode": 0,
       "inputs": [
-        { "name": "images", "type": "IMAGE", "link": 16 },
-        { "name": "audio", "type": "AUDIO", "link": 17 }
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 22
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 23
+        }
       ],
       "outputs": [
-        { "name": "VIDEO", "type": "VIDEO", "links": [18] }
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            24
+          ]
+        }
       ],
-      "properties": { "Node name for S&R": "CreateVideo" },
+      "properties": {
+        "Node name for S&R": "CreateVideo"
+      },
       "widgets_values": [
-        24,
+        24.0,
         8,
         "sRGB",
         "none",
@@ -342,48 +771,287 @@
       ]
     },
     {
-      "id": 18,
+      "id": 92,
       "type": "SaveVideo",
-      "pos": [2520, 260],
-      "size": [280, 180],
+      "pos": [
+        2840,
+        100
+      ],
+      "size": [
+        340,
+        160
+      ],
       "flags": {},
       "order": 17,
       "mode": 0,
       "inputs": [
-        { "name": "video", "type": "VIDEO", "link": 18 }
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 24
+        }
       ],
       "outputs": [],
-      "properties": { "Node name for S&R": "SaveVideo" },
+      "properties": {
+        "Node name for S&R": "SaveVideo"
+      },
       "widgets_values": [
-        "video/MiniMax_H3_MotionCache_HardScene",
-        "auto",
+        "video/s98_1mp_bra_turbo_060",
         "auto",
         "auto"
+      ]
+    },
+    {
+      "id": 186,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+        460,
+        520
+      ],
+      "size": [
+        340,
+        82
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 25
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoraLoaderModelOnly"
+      },
+      "widgets_values": [
+        "minimax_h3_turbo_v4_step600_ema.safetensors",
+        1.0
       ]
     }
   ],
   "links": [
-    [1, 2, 0, 3, 0, "MODEL"],
-    [2, 3, 0, 4, 0, "MODEL"],
-    [3, 4, 0, 8, 0, "MODEL"],
-    [4, 4, 0, 9, 0, "MODEL"],
-    [5, 5, 0, 6, 0, "CLIP"],
-    [6, 6, 0, 8, 1, "CONDITIONING"],
-    [7, 8, 0, 12, 1, "GUIDER"],
-    [8, 9, 0, 12, 3, "SIGMAS"],
-    [9, 10, 0, 12, 2, "SAMPLER"],
-    [10, 7, 0, 12, 4, "LATENT"],
-    [11, 11, 0, 12, 0, "NOISE"],
-    [12, 12, 0, 15, 0, "LATENT"],
-    [13, 12, 0, 16, 0, "LATENT"],
-    [14, 13, 0, 15, 1, "VAE"],
-    [15, 14, 0, 16, 1, "VAE"],
-    [16, 15, 0, 17, 0, "IMAGE"],
-    [17, 16, 0, 17, 1, "AUDIO"],
-    [18, 17, 0, 18, 0, "VIDEO"]
+    [
+      1,
+      186,
+      0,
+      183,
+      0,
+      "MODEL"
+    ],
+    [
+      2,
+      183,
+      0,
+      204,
+      0,
+      "MODEL"
+    ],
+    [
+      3,
+      128,
+      0,
+      178,
+      0,
+      "CLIP"
+    ],
+    [
+      4,
+      119,
+      0,
+      178,
+      1,
+      "VAE"
+    ],
+    [
+      5,
+      120,
+      0,
+      178,
+      4,
+      "VAE"
+    ],
+    [
+      6,
+      115,
+      0,
+      178,
+      2,
+      "INT"
+    ],
+    [
+      7,
+      115,
+      1,
+      178,
+      3,
+      "INT"
+    ],
+    [
+      8,
+      204,
+      0,
+      126,
+      0,
+      "MODEL"
+    ],
+    [
+      9,
+      178,
+      0,
+      126,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      10,
+      204,
+      0,
+      124,
+      0,
+      "MODEL"
+    ],
+    [
+      11,
+      129,
+      0,
+      125,
+      0,
+      "NOISE"
+    ],
+    [
+      12,
+      126,
+      0,
+      125,
+      1,
+      "GUIDER"
+    ],
+    [
+      13,
+      166,
+      0,
+      125,
+      2,
+      "SAMPLER"
+    ],
+    [
+      14,
+      124,
+      0,
+      125,
+      3,
+      "SIGMAS"
+    ],
+    [
+      15,
+      178,
+      1,
+      125,
+      4,
+      "LATENT"
+    ],
+    [
+      16,
+      125,
+      0,
+      122,
+      0,
+      "LATENT"
+    ],
+    [
+      17,
+      119,
+      0,
+      122,
+      1,
+      "VAE"
+    ],
+    [
+      18,
+      125,
+      0,
+      121,
+      0,
+      "LATENT"
+    ],
+    [
+      19,
+      120,
+      0,
+      121,
+      1,
+      "VAE"
+    ],
+    [
+      20,
+      122,
+      0,
+      169,
+      0,
+      "IMAGE"
+    ],
+    [
+      21,
+      121,
+      0,
+      169,
+      1,
+      "AUDIO"
+    ],
+    [
+      22,
+      169,
+      0,
+      130,
+      0,
+      "IMAGE"
+    ],
+    [
+      23,
+      169,
+      1,
+      130,
+      1,
+      "AUDIO"
+    ],
+    [
+      24,
+      130,
+      0,
+      92,
+      0,
+      "VIDEO"
+    ],
+    [
+      25,
+      175,
+      0,
+      186,
+      0,
+      "MODEL"
+    ]
   ],
   "groups": [],
   "config": {},
-  "extra": {},
+  "extra": {
+    "ds": {
+      "scale": 0.75,
+      "offset": [
+        0,
+        0
+      ]
+    }
+  },
   "version": 0.4
 }
