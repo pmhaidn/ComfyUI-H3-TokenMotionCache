@@ -170,6 +170,20 @@ All benchmarks were executed on ComfyUI (Windows, `SageAttention`, `H3MemoryOpti
 
 ---
 
+### Suite 3 — LiteCa TTC + `hybrid_merge` + `tube_window_frames` (8-Step Turbo, 0.8 MP / 5s & 1.0 MP / 3s)
+
+*Measured end-to-end in ComfyUI (including VAE encode/decode) on RTX 5060 Ti 16 GB (`SageAttention`, `H3MemoryOptimization`, 8-step Turbo):*
+
+| Test Case | Resolution & Length | Baseline End-to-End | LiteCa + Hybrid Merge End-to-End | End-to-End Speedup | PSNR / SSIM vs Baseline | Sharpness Ratio | Temporal `ftf` mean (Base → Opt) |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Static Scene (Barista)** | `0.8 MP` (`121f / 5s`) | `348.7s` *(cold load)* | **`186.4s`** | *(warm ~1.2×–1.4×)* | `16.47 dB` / `0.5995` | `0.894` | `3.62 → 3.32` |
+| **Dense Crowd / Multi-Person** | `0.8 MP` (`121f / 5s`) | `221.9s` | **`186.0s`** | **`1.19×`** | `13.92 dB` / `0.4121` | **`0.999`** | `4.41 → 4.53` |
+| **Hard 3-Shot Action** | `1.0 MP` (`73f / 3s`) | `154.4s` | **`128.2s`** | **`1.21×`** | `14.15 dB` / `0.4080` | `0.811` | `18.68 → 15.64` |
+
+> **Compatibility Note (`H3 Sparse Attention`):** Keep `H3 Sparse Attention` (`kitchen_sparse`) **disabled** when `ApplyH3TokenMotionCache` is active. Token pruning dynamically changes the active video sequence length across steps, which triggers a `SparseKitchenError` layout sequence mismatch.
+
+---
+
 ## Practical Takeaways
 
 1. **Best paired with VDN-H3:** With `cooldown_steps = 2`, individual pruned steps on VDN-H3 run **1.9×–2.1× faster**, yielding **~17%–19% end-to-end sampling speedup** at 73 frames while keeping brick walls straight, chrome/background textures clean, and fast action faces sharp (`keep_ratio = 0.60` for static scenes, `0.70` for heavy moving-camera action).
