@@ -70,9 +70,9 @@ class ApplyH3TokenMotionCache:
                     "step": 1,
                     "tooltip": "Number of trailing DiT blocks run at 100% tokens to blend seams (default 2 = last 2 blocks).",
                 }),
-                "pruning_mode": (["spatial_tube", "per_frame", "global_3d"], {
+                "pruning_mode": (["spatial_tube", "hybrid_merge", "per_frame", "global_3d"], {
                     "default": "spatial_tube",
-                    "tooltip": "spatial_tube: keeps identical (y, x) patches across all T frames (best temporal stability, zero flicker). per_frame: fixed top-K per frame. global_3d: top-K across entire 3D volume.",
+                    "tooltip": "spatial_tube: keeps identical (y, x) patches across all T frames. hybrid_merge: keeps top 1x1 tokens + 2x2-merges warm/crowd tokens so faces stay in Attention K/V. per_frame / global_3d: legacy modes.",
                 }),
                 "max_consecutive_prune": ("INT", {
                     "default": 2,
@@ -102,6 +102,88 @@ class ApplyH3TokenMotionCache:
                 "verbose": ("BOOLEAN", {
                     "default": True,
                     "tooltip": "Log per-step active token counts, relative motion diff, and total sampling time.",
+                }),
+                "use_liteca_ttc": ("BOOLEAN", {
+                    "default": True,
+                    "tooltip": "Phase 1: Use 2-band LiteCa residual + live anchor Test-Time Correction (TTC) instead of raw previous residual.",
+                }),
+                "merge_ratio": ("FLOAT", {
+                    "default": 0.25,
+                    "min": 0.00,
+                    "max": 0.80,
+                    "step": 0.05,
+                    "tooltip": "Fraction of video tiles merged 2x2 (1/4 token cost) in hybrid_merge mode to preserve crowd/background context.",
+                }),
+                "crowd_occupancy_threshold": ("FLOAT", {
+                    "default": 0.45,
+                    "min": 0.00,
+                    "max": 1.00,
+                    "step": 0.05,
+                    "tooltip": "Foreground occupancy ratio above which keep_ratio boosts toward crowd_keep_ratio (0.0 = off).",
+                }),
+                "crowd_keep_ratio": ("FLOAT", {
+                    "default": 0.80,
+                    "min": 0.10,
+                    "max": 1.00,
+                    "step": 0.05,
+                    "tooltip": "Boosted 1x1 keep_ratio for dense multi-person / crowd scenes.",
+                }),
+                "detail_weight": ("FLOAT", {
+                    "default": 0.25,
+                    "min": 0.00,
+                    "max": 1.00,
+                    "step": 0.05,
+                    "tooltip": "Weight of 3x3 spatial detail variance in saliency (protects stationary faces/hands).",
+                }),
+                "depth_skip_enabled": ("BOOLEAN", {
+                    "default": False,
+                    "tooltip": "Phase 2 (Turbo LoRA Max Speed): Skip inner middle blocks on low-motion middle steps using live prefix-calibrated scaling.",
+                }),
+                "depth_skip_start": ("INT", {
+                    "default": 10,
+                    "min": 1,
+                    "max": 25,
+                    "step": 1,
+                    "tooltip": "First block index skipped during a DEPTH_SKIP step (blocks 0..start-1 always run).",
+                }),
+                "depth_skip_end_offset": ("INT", {
+                    "default": 10,
+                    "min": 1,
+                    "max": 25,
+                    "step": 1,
+                    "tooltip": "Number of trailing blocks kept active during a DEPTH_SKIP step.",
+                }),
+                "depth_skip_max_diff": ("FLOAT", {
+                    "default": 0.25,
+                    "min": 0.05,
+                    "max": 1.00,
+                    "step": 0.05,
+                    "tooltip": "Maximum previous step_diff allowed to trigger DEPTH_SKIP.",
+                }),
+                "max_depth_skips": ("INT", {
+                    "default": 1,
+                    "min": 0,
+                    "max": 10,
+                    "step": 1,
+                    "tooltip": "Max DEPTH_SKIP steps per run (1 recommended to prevent limb/motion ghosting; 0 = unlimited).",
+                }),
+                "keep_decay_per_step": ("FLOAT", {
+                    "default": 0.00,
+                    "min": 0.00,
+                    "max": 0.20,
+                    "step": 0.01,
+                    "tooltip": "Decay keep_ratio per step after warmup (e.g. 0.05 decays 0.60 -> 0.55 -> 0.50).",
+                }),
+                "tube_window_frames": ("INT", {
+                    "default": 15,
+                    "min": 0,
+                    "max": 60,
+                    "step": 5,
+                    "tooltip": "Phase 3 (Long Video): Subdivide shots longer than this many latent frames into temporal windows (15 ~ 2s; 0 = off).",
+                }),
+                "profile_bottleneck": ("BOOLEAN", {
+                    "default": False,
+                    "tooltip": "Phase 0 profiler: measure per-step CUDA time (attn, mlp, adaln) and prefetch/cache overhead, saving JSON to output/.",
                 }),
             },
         }
@@ -134,8 +216,23 @@ class ApplyH3TokenMotionCache:
         shot_cut_factor=1.6,
         cache_device="gpu",
         verbose=True,
+        use_liteca_ttc=True,
+        merge_ratio=0.25,
+        crowd_occupancy_threshold=0.45,
+        crowd_keep_ratio=0.80,
+        detail_weight=0.25,
+        depth_skip_enabled=False,
+        depth_skip_start=10,
+        depth_skip_end_offset=10,
+        depth_skip_max_diff=0.25,
+        max_depth_skips=1,
+        keep_decay_per_step=0.0,
+        tube_window_frames=15,
+        profile_bottleneck=False,
     ):
-        if not enabled or keep_ratio >= 0.999:
+        from .profiler import is_env_profile_enabled
+        prof_active = bool(profile_bottleneck) or is_env_profile_enabled()
+        if not enabled or (keep_ratio >= 0.999 and not prof_active):
             return (model,)
 
         cache = TokenMotionCache(
@@ -153,6 +250,19 @@ class ApplyH3TokenMotionCache:
             pan_keep_ratio=pan_keep_ratio,
             cache_device=cache_device,
             verbose=verbose,
+            use_liteca_ttc=use_liteca_ttc,
+            merge_ratio=merge_ratio,
+            crowd_occupancy_threshold=crowd_occupancy_threshold,
+            crowd_keep_ratio=crowd_keep_ratio,
+            detail_weight=detail_weight,
+            depth_skip_enabled=depth_skip_enabled,
+            depth_skip_start=depth_skip_start,
+            depth_skip_end_offset=depth_skip_end_offset,
+            depth_skip_max_diff=depth_skip_max_diff,
+            max_depth_skips=max_depth_skips,
+            keep_decay_per_step=keep_decay_per_step,
+            tube_window_frames=tube_window_frames,
+            profile_bottleneck=profile_bottleneck,
         )
         return (apply_token_motion_cache(model, cache),)
 

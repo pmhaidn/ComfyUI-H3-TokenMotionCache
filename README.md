@@ -55,19 +55,21 @@ Restart ComfyUI. The node appears under **`model_patches/minimax_h3`** as **`Min
 
 Place **`MiniMax H3 Token Motion Cache`** in your `MODEL` chain right after `ApplyVDNH3Advanced` / `MiniMaxH3TurboLoRA` / `LoraLoaderModelOnly` / `H3MemoryOptimization` and before `BasicGuider` & `BasicScheduler`.
 
-### Sample Workflow
+### Sample Workflows
 
 Download and drag-and-drop into ComfyUI:
 - **[`workflows/minimax_h3_turbo_token_motion_cache_hard_scene.json`](workflows/minimax_h3_turbo_token_motion_cache_hard_scene.json)** — Exact 1.0 MP (`1184×896`, 73 frames) Suite 2 Hard Scene benchmark workflow (`MiniMaxH3HybridLoader` + `LoraLoaderModelOnly` + `H3MemoryOptimization` + `MiniMaxH3UnifiedToVideo` + `MiniMax H3 Token Motion Cache`).
+- **[`workflows/minimax_h3_turbo_liteca_phase2_max_speed.json`](workflows/minimax_h3_turbo_liteca_phase2_max_speed.json)** — 8-step Turbo workflow using LiteCa TTC + `hybrid_merge` + `depth_skip` for maximum speed.
+- **[`workflows/minimax_h3_turbo_liteca_sparse_highres.json`](workflows/minimax_h3_turbo_liteca_sparse_highres.json)** — High-res / long-video sample workflow (`tube_window_frames = 15`).
 
 | Parameter | Default | Description |
 | --- | :---: | --- |
 | `enabled` | `True` | Toggle caching on/off for quick A/B comparisons. |
-| `keep_ratio` | `0.60` | Base fraction of video tokens kept active on pruned steps (`0.45–0.50` for static scenes; `0.60–0.70` for fast moving-camera scenes). |
+| `keep_ratio` | `0.60` | Base fraction of video tokens kept active on pruned steps (`0.55–0.60` for static scenes; `0.65–0.70` for fast moving-camera scenes). |
 | `warmup_steps` | `2` | Initial 100% full-token steps. |
-| `cooldown_steps` | `2` | Final 100% full-token steps (`2` = clean fine background details; `1` = faster). |
-| `dilate_spatial` | `True` | Applies `MaxPool2d(3×3)` dilation to protect edges of moving subjects. |
-| `pruning_mode` | `spatial_tube` | `spatial_tube` (recommended, zero flicker), `per_frame`, or `global_3d`. |
+| `cooldown_steps` | `2` | Final 100% full-token steps (`2` = clean fine background details & zero ghosting; `1` = faster). |
+| `dilate_spatial` | `True` | Applies `MaxPool3d(1, 3, 3)` dilation to protect edges of moving subjects. |
+| `pruning_mode` | `spatial_tube` | `spatial_tube` (cleanest edges), `hybrid_merge` (top 1×1 + 2×2-merged crowd/background context), `per_frame`, or `global_3d`. |
 | `max_consecutive_prune` | `2` | Forces a 100% refresh step after this many consecutive pruned steps (`0` = off). |
 | `anchor_stride` | `3` | Uniform 2D geometric anchor grid stride (~11% anchors inside `keep_ratio`) to prevent wall/perspective warping (`0` = off). |
 | `shot_cut_factor` | `1.6` | Auto-splits multi-shot sequences when inter-frame delta exceeds this multiple of median delta (`0.0` = off). |
@@ -75,6 +77,30 @@ Download and drag-and-drop into ComfyUI:
 | `pan_keep_ratio` | `0.80` | Boosted `keep_ratio` for heavy camera pan / early noisy steps. |
 | `start_block` / `end_block_offset` | `1` / `2` | Number of leading/trailing DiT blocks kept at 100% tokens. |
 | `cache_device` | `gpu` | Store cached `prev_x0` & `prev_residual` on `gpu` (~200–400 MB) or `cpu`. |
+| `use_liteca_ttc` | `True` | Use 2-band LiteCa residual + live anchor Test-Time Correction (TTC) instead of raw previous-step residual. |
+| `merge_ratio` | `0.25` | Fraction of tiles merged 2×2 (1/4 token cost) in `hybrid_merge` mode to preserve crowd/background context. |
+| `crowd_occupancy_threshold` | `0.45` | Foreground occupancy ratio above which `keep_ratio` boosts toward `crowd_keep_ratio` (`0.0` = off). |
+| `crowd_keep_ratio` | `0.80` | Boosted 1×1 `keep_ratio` for dense multi-person / crowd scenes. |
+| `detail_weight` | `0.25` | Weight of 3×3 spatial detail variance in saliency (protects stationary faces/hands). |
+| `depth_skip_enabled` | `False` | Skip middle DiT blocks (`depth_skip_start`..`N-depth_skip_end_offset`) on low-motion steps using live prefix-calibrated scaling. |
+| `depth_skip_start` / `depth_skip_end_offset` | `10` / `10` | Block range preserved at start/end during a `DEPTH_SKIP` step. |
+| `depth_skip_max_diff` | `0.25` | Maximum previous `step_diff` allowed to trigger `DEPTH_SKIP`. |
+| `max_depth_skips` | `1` | Max `DEPTH_SKIP` steps per run (`1` recommended to prevent limb/motion ghosting; `0` = unlimited). |
+| `keep_decay_per_step` | `0.00` | Decay `keep_ratio` per step after warmup (e.g. `0.05` decays `0.60 -> 0.55 -> 0.50`). |
+| `tube_window_frames` | `15` | Subdivide shots longer than this many latent frames into temporal windows (`15` ≈ 2s; `0` = off). |
+| `profile_bottleneck` | `False` | Measure per-step CUDA time (`attn`, `mlp`, `adaln`) and cache overhead, saving JSON to `output/`. |
+
+---
+
+## Recommended Configurations
+
+| Use Case | Recommended Settings | Notes |
+| --- | --- | --- |
+| **8-Step Turbo / VDN — Balanced (Recommended Default)** | `warmup_steps=2`, `cooldown_steps=2`, `keep_ratio=0.60`, `max_consecutive_prune=2`, `use_liteca_ttc=True`, `dilate_spatial=True`, `pruning_mode="hybrid_merge"` (`merge_ratio=0.25`), `depth_skip_enabled=False` | Sweet spot for speed + clean edges/hands without ghosting. Switch `pruning_mode` to `"spatial_tube"` for ultra-fast limb motion. |
+| **8-Step Turbo — Dense Crowd / Fast Action** | `keep_ratio=0.65`, `crowd_occupancy_threshold=0.45`, `crowd_keep_ratio=0.80`, `detail_weight=0.35`, `pruning_mode="spatial_tube"` (or `hybrid_merge` with `merge_ratio=0.15`), `depth_skip_enabled=False` | Prevents face/limb blurring and ghosting in multi-person or fast-motion shots. |
+| **8-Step Turbo — Max Speed (Static / Slow Camera)** | `keep_ratio=0.55`, `pruning_mode="hybrid_merge"` (`merge_ratio=0.25`), `depth_skip_enabled=True`, `max_depth_skips=1`, `depth_skip_start=10`, `depth_skip_end_offset=10` | Adds 1 calibrated middle-block skip on low-motion steps for maximum speedup. |
+| **6-Step Turbo** | `enabled=False` *(recommended)* — or `warmup_steps=3`, `cooldown_steps=2`, `max_consecutive_prune=1`, `keep_ratio=0.75–0.80`, `depth_skip_enabled=False` | At 6 steps, $\Delta\sigma$ per step is very large; pruning only 1 middle step saves ~3–4% while risking ghosting. **8 steps + Motion Cache** is generally a better speed/quality trade-off. |
+| **High-Res / Long Video (≥ 1.0 MP or ≥ 5s)** | `tube_window_frames=15`, `cache_device="gpu"`, `H3MemoryOptimization` with **Sparse Attention OFF** | Do **not** enable `H3 Sparse Attention` (`kitchen_sparse`) together with `TokenMotionCache` — token pruning dynamically alters sequence length and will trigger a sequence mismatch error. |
 
 ---
 
@@ -149,3 +175,18 @@ All benchmarks were executed on ComfyUI (Windows, `SageAttention`, `H3MemoryOpti
 1. **Best paired with VDN-H3:** With `cooldown_steps = 2`, individual pruned steps on VDN-H3 run **1.9×–2.1× faster**, yielding **~17%–19% end-to-end sampling speedup** at 73 frames while keeping brick walls straight, chrome/background textures clean, and fast action faces sharp (`keep_ratio = 0.60` for static scenes, `0.70` for heavy moving-camera action).
 2. **Spatial Anchors + `spatial_tube` are essential:** Naive global 3D top-K starves MiniMax H3's 1-frame VAE keyframes (`FRAME_PER_TOKEN = (1, 4, 4, 4, 4)`) and causes severe flicker; `spatial_tube` + `anchor_stride = 3` + mid-refresh resolves both flicker and moving-camera wall warping.
 3. **Preserves `ref2va` & Audio:** Because non-video segments (`ref_img`, `text`, `audio`) are never pruned, character identity and audio-video alignment remain locked across the entire sequence.
+
+---
+
+## Recent Updates & Commit Info
+
+- **Current working tree (uncommitted local updates on top of `93f7aa3`):**
+  - **Phase 0 Profiler (`profiler.py`):** Per-step CUDA timing (`attn`, `mlp`, `adaln`) and cache overhead profiling (`profile_bottleneck`).
+  - **Phase 1 — LiteCa Residual + Saliency (`liteca_residual.py`, `saliency.py`):** 2-band low/high-frequency residual caching with live anchor Test-Time Correction (`use_liteca_ttc`), 3×3 detail-variance saliency (`detail_weight`), crowd occupancy auto-boost (`crowd_occupancy_threshold`, `crowd_keep_ratio`), and `hybrid_merge` (top 1×1 + 2×2-merged context tiles via `merge_ratio`).
+  - **Phase 2 — Calibrated Depth Skip (`depth_skip.py`):** Optional middle-block skip on low-motion steps (`depth_skip_enabled`, `depth_skip_start`, `depth_skip_end_offset`, `depth_skip_max_diff`, `max_depth_skips`, `keep_decay_per_step`).
+  - **Phase 3 — Long-Video Temporal Windowing:** Shot-aware windowing (`tube_window_frames = 15`) for long clips and high-res workflows.
+- **Latest git commits:**
+  - `93f7aa3` — Revert Taylor-1D and static keep-ratio; keep Suite 2 sample workflow
+  - `5ce9552` — Add Taylor-1D extrapolation, 2-way adaptive keep-ratio, and MiniMaxH3TurboLoRA sample workflow
+  - `2e99bb0` — Update Suite 2 Turbo 0.60 inline WebP preview
+  - `241bdb6` — Set sample workflow default keep_ratio to 0.60
